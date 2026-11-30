@@ -549,6 +549,7 @@
     "confirm112Msg": "Call India Unified National Emergency Helpline (112) now?",
     "callAmbulance": "Call Ambulance",
     "callHospital": "Call Hospital",
+    "nearestHospital": "NEAREST HOSPITAL",
     "ambulanceVerified": "Verified Ambulance Contact",
     "ambulanceUnavailable": "Dedicated hospital ambulance number not on record. Use national helplines 108 or 112 below.",
     "ambulanceSource": "Source",

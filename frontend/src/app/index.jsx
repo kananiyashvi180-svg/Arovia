@@ -27,6 +27,7 @@ import LocationSelectorModal from '../components/LocationSelectorModal';
 import AroviaHeader from '../components/AroviaHeader';
 import AroviaBottomNav from '../components/AroviaBottomNav';
 import AroviaFooter from '../components/AroviaFooter';
+import { getHospitalCallMeta } from '../utils/phoneValidator';
 import { useTranslation } from 'react-i18next';
 
 const MANUAL_CITY_KEY = '@arovia_manual_city';
@@ -711,6 +712,57 @@ export default function HomeScreen() {
               </Text>
             </View>
 
+            {hospitals && hospitals.length > 0 ? (() => {
+              const nearestHospital =
+                hospitals.find((h) => getHospitalCallMeta(h).hasAmbulancePhone) ||
+                hospitals.find((h) => getHospitalCallMeta(h).hasHospitalPhone) ||
+                hospitals[0];
+              const nearestMeta = getHospitalCallMeta(nearestHospital);
+              return (
+                <View style={styles.nearestEmergencyBox}>
+                  <View style={styles.nearestEmergencyHeader}>
+                    <Text style={styles.nearestEmergencyLabel}>
+                      {t('emergency.nearestHospital') || 'NEAREST HOSPITAL'}
+                    </Text>
+                    {nearestHospital.distanceFormatted ? (
+                      <Text style={styles.nearestEmergencyDist}>{nearestHospital.distanceFormatted}</Text>
+                    ) : null}
+                  </View>
+                  <Text style={styles.nearestEmergencyName} numberOfLines={1}>
+                    {nearestHospital.name}
+                  </Text>
+                  <View style={styles.nearestEmergencyActions}>
+                    {nearestMeta.hasAmbulancePhone ? (
+                      <TouchableOpacity
+                        style={styles.nearestAmbulanceBtn}
+                        onPress={() => Linking.openURL(`tel:${nearestMeta.ambulanceDialer}`)}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={styles.nearestAmbulanceBtnText}>
+                          🚑 {t('emergency.callAmbulance') || 'Call Ambulance'} • {nearestMeta.ambulancePhone}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    {nearestMeta.hasHospitalPhone ? (
+                      <TouchableOpacity
+                        style={styles.nearestHospitalBtn}
+                        onPress={() => Linking.openURL(`tel:${nearestMeta.hospitalDialer}`)}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={styles.nearestHospitalBtnText}>
+                          📞 {t('emergency.callHospital') || 'Call Hospital'} • {nearestMeta.hospitalPhone}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : !nearestMeta.hasAmbulancePhone ? (
+                      <Text style={styles.nearestUnavailableText}>
+                        {t('emergency.ambulanceUnavailable') || 'Dedicated hospital ambulance number not on record. Use national helplines 108 or 112 below.'}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+              );
+            })() : null}
+
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TouchableOpacity
                 style={[styles.emergencyCallBtn, { flex: 1 }]}
@@ -1235,6 +1287,68 @@ const styles = StyleSheet.create({
     color: '#FEE2E2',
     fontSize: 10,
     textAlign: 'center',
+  },
+  nearestEmergencyBox: {
+    backgroundColor: 'rgba(0, 0, 0, 0.24)',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    gap: 6,
+  },
+  nearestEmergencyHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  nearestEmergencyLabel: {
+    color: '#FCA5A5',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  nearestEmergencyDist: {
+    color: '#FDE68A',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  nearestEmergencyName: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  nearestEmergencyActions: {
+    gap: 6,
+    marginTop: 2,
+  },
+  nearestAmbulanceBtn: {
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  nearestAmbulanceBtnText: {
+    color: '#B91C1C',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  nearestHospitalBtn: {
+    backgroundColor: '#059669',
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  nearestHospitalBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  nearestUnavailableText: {
+    color: '#FECACA',
+    fontSize: 11,
+    lineHeight: 15,
   },
 
   // Loaders
