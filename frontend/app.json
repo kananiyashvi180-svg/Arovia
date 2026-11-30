@@ -49,9 +49,10 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0F172A",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 120
+          "backgroundColor": "#EBFBF5",
+          "image": "./assets/images/arovia-splash.png",
+          "resizeMode": "contain",
+          "imageWidth": 200
         }
       ],
       [

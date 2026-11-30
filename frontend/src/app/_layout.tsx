@@ -11,10 +11,11 @@ import { Palette } from '@/constants/theme';
 import initI18n from '@/i18n/i18n';
 import { I18nextProvider } from 'react-i18next';
 import { i18n } from '@/i18n/i18n';
+import AppSplashScreen from '@/components/AppSplashScreen';
 
 SplashScreen.preventAutoHideAsync();
 
-function RootNavigation() {
+function RootNavigation({ onReady }: { onReady: () => void }) {
   const { isAuthenticated, loading } = useAuth();
   const theme = useAppTheme() as any;
   const colors = theme?.colors || { background: Palette.darkBg };
@@ -24,19 +25,18 @@ function RootNavigation() {
 
   useEffect(() => {
     if (loading) return;
-    SplashScreen.hideAsync().catch(() => {});
-    
-    // Only redirect once on initial load if user opened app in auth group while already authenticated
+    onReady();
+
     const inAuthGroup = segments[0] === '(auth)';
     if (isAuthenticated && inAuthGroup && !initialRedirectDone.current) {
       initialRedirectDone.current = true;
       router.replace('/');
     }
-  }, [isAuthenticated, loading, segments]);
+  }, [isAuthenticated, loading, segments, onReady, router]);
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+      <View style={[styles.loadingContainer, { backgroundColor: '#EBFBF5' }]}>
         <ActivityIndicator size="large" color={Palette.primaryBlue} />
       </View>
     );
@@ -60,35 +60,49 @@ function RootNavigation() {
 
 export default function RootLayout() {
   const [i18nReady, setI18nReady] = useState(false);
+  const [appReady, setAppReady] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
     initI18n().then(() => setI18nReady(true));
   }, []);
 
-  if (!i18nReady) {
-    return (
-      <View style={[styles.loadingContainer, { backgroundColor: Palette.darkBg }]}>
-        <ActivityIndicator size="large" color={Palette.primaryBlue} />
-      </View>
-    );
-  }
+  const handleReady = React.useCallback(() => {
+    setAppReady(true);
+  }, []);
+
+  const handleSplashFinish = React.useCallback(() => {
+    setSplashDone(true);
+  }, []);
 
   return (
-    <I18nextProvider i18n={i18n}>
-      <ThemeModeProvider>
-        <LanguageProvider>
-          <AuthProvider>
-            <LocationProvider>
-              <RootNavigation />
-            </LocationProvider>
-          </AuthProvider>
-        </LanguageProvider>
-      </ThemeModeProvider>
-    </I18nextProvider>
+    <View style={styles.rootContainer}>
+      {i18nReady ? (
+        <I18nextProvider i18n={i18n}>
+          <ThemeModeProvider>
+            <LanguageProvider>
+              <AuthProvider>
+                <LocationProvider>
+                  <RootNavigation onReady={handleReady} />
+                </LocationProvider>
+              </AuthProvider>
+            </LanguageProvider>
+          </ThemeModeProvider>
+        </I18nextProvider>
+      ) : null}
+
+      {!splashDone && (
+        <AppSplashScreen isReady={appReady} onFinish={handleSplashFinish} />
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  rootContainer: {
+    flex: 1,
+    backgroundColor: '#EBFBF5',
+  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
