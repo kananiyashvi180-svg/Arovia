@@ -54,8 +54,9 @@ export const logoutUser = async () => {
 
 export const getStoredAuth = async () => {
   try {
-    const token = await AsyncStorage.getItem('@auth_token');
-    const userStr = await AsyncStorage.getItem('@auth_user');
+    const entries = await AsyncStorage.multiGet(['@auth_token', '@auth_user']);
+    const token = entries[0]?.[1] || null;
+    const userStr = entries[1]?.[1] || null;
     const user = userStr ? JSON.parse(userStr) : null;
     return { token, user };
   } catch (e) {

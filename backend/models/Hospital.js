@@ -49,6 +49,23 @@ const HospitalSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    ambulancePhone: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    isAmbulanceVerified: {
+      type: Boolean,
+      default: false,
+    },
+    ambulanceSource: {
+      type: String,
+      default: null,
+    },
+    ambulanceVerifiedAt: {
+      type: Date,
+      default: null,
+    },
     emergencyNumber: {
       type: String,
       default: "108",

@@ -30,7 +30,7 @@ import { GUJARAT_CITY_OPTIONS } from '../utils/locationService';
 import AroviaHeader from '../components/AroviaHeader';
 import AroviaBottomNav from '../components/AroviaBottomNav';
 import LocationSelectorModal from '../components/LocationSelectorModal';
-import { isValidHospitalPhone, cleanDialerPhone } from '../utils/phoneValidator';
+import { isValidHospitalPhone, cleanDialerPhone, getHospitalCallMeta } from '../utils/phoneValidator';
 import { useTranslation } from 'react-i18next';
 
 const FACILITY_CATEGORIES = [
@@ -592,52 +592,69 @@ export default function NearbyHospitalsScreen() {
                 )}
 
                 {/* Action Buttons: View Details, Directions, Call */}
-                <View style={styles.buttonRow}>
-                  {item.isPhoneVerified && isValidHospitalPhone(item.contactNumber || item.phone) ? (
-                    <TouchableOpacity
-                      style={[styles.callBtn, { borderColor: '#10B981' }]}
-                      onPress={() => {
-                        const dialerNum = cleanDialerPhone(item.contactNumber || item.phone);
-                        if (dialerNum) {
-                          Linking.openURL(`tel:${dialerNum}`);
-                        }
-                      }}
-                      activeOpacity={0.8}
-                    >
-                      <Ionicons name="call" size={13} color="#10B981" style={{ marginRight: 4 }} />
-                      <Text style={[styles.callBtnText, { color: '#10B981' }]}>{t('hospitals.call')}</Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={[styles.callBtnDisabled, { borderColor: colors.cardBorder }]}>
-                      <Ionicons name="call-outline" size={12} color="#94A3B8" style={{ marginRight: 3 }} />
-                      <Text style={styles.callBtnDisabledText}>{t('common.unavailable')}</Text>
-                    </View>
-                  )}
+                {(() => {
+                  const callMeta = getHospitalCallMeta(item);
+                  return (
+                    <>
+                      {callMeta.hasAmbulancePhone ? (
+                        <TouchableOpacity
+                          style={[styles.callBtn, { borderColor: '#DC2626', backgroundColor: '#FEF2F2', marginBottom: 8 }]}
+                          onPress={() => Linking.openURL(`tel:${callMeta.ambulanceDialer}`)}
+                          activeOpacity={0.8}
+                        >
+                          <Ionicons name="medkit" size={13} color="#DC2626" style={{ marginRight: 5 }} />
+                          <Text style={[styles.callBtnText, { color: '#DC2626' }]}>
+                            {t('emergency.callAmbulance') || 'Call Ambulance'} • {callMeta.ambulancePhone}
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
 
-                  <TouchableOpacity
-                    style={[styles.directionsBtn, { borderColor: Palette.primaryBlue }]}
-                    onPress={() => {
-                      if (item.directionsUrl) {
-                        Linking.openURL(item.directionsUrl);
-                      } else {
-                        const q = encodeURIComponent(`${item.name} ${item.city}`);
-                        Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
-                      }
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="navigate" size={13} color={Palette.primaryBlue} style={{ marginRight: 4 }} />
-                    <Text style={[styles.directionsBtnText, { color: Palette.primaryBlue }]}>{t('hospitals.directions')}</Text>
-                  </TouchableOpacity>
+                      <View style={styles.buttonRow}>
+                        {callMeta.hasHospitalPhone ? (
+                          <TouchableOpacity
+                            style={[styles.callBtn, { borderColor: '#10B981' }]}
+                            onPress={() => Linking.openURL(`tel:${callMeta.hospitalDialer}`)}
+                            activeOpacity={0.8}
+                          >
+                            <Ionicons name="call" size={13} color="#10B981" style={{ marginRight: 4 }} />
+                            <Text style={[styles.callBtnText, { color: '#10B981' }]}>
+                              {t('emergency.callHospital') || 'Call Hospital'}
+                            </Text>
+                          </TouchableOpacity>
+                        ) : (
+                          <View style={[styles.callBtnDisabled, { borderColor: colors.cardBorder }]}>
+                            <Ionicons name="call-outline" size={12} color="#94A3B8" style={{ marginRight: 3 }} />
+                            <Text style={styles.callBtnDisabledText}>{t('common.unavailable')}</Text>
+                          </View>
+                        )}
 
-                  <TouchableOpacity
-                    style={[styles.detailsBtn, { backgroundColor: Palette.primaryBlue }]}
-                    onPress={() => handleHospitalAction(item._id, 'view')}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={styles.detailsBtnText}>{t('hospitals.viewDetails')}</Text>
-                  </TouchableOpacity>
-                </View>
+                        <TouchableOpacity
+                          style={[styles.directionsBtn, { borderColor: Palette.primaryBlue }]}
+                          onPress={() => {
+                            if (item.directionsUrl) {
+                              Linking.openURL(item.directionsUrl);
+                            } else {
+                              const q = encodeURIComponent(`${item.name} ${item.city}`);
+                              Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
+                            }
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <Ionicons name="navigate" size={13} color={Palette.primaryBlue} style={{ marginRight: 4 }} />
+                          <Text style={[styles.directionsBtnText, { color: Palette.primaryBlue }]}>{t('hospitals.directions')}</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          style={[styles.detailsBtn, { backgroundColor: Palette.primaryBlue }]}
+                          onPress={() => handleHospitalAction(item._id, 'view')}
+                          activeOpacity={0.85}
+                        >
+                          <Text style={styles.detailsBtnText}>{t('hospitals.viewDetails')}</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </>
+                  );
+                })()}
               </View>
             </View>
           ))

@@ -29,7 +29,7 @@ import AroviaHeader from '../components/AroviaHeader';
 import AroviaBottomNav from '../components/AroviaBottomNav';
 import LocationSelectorModal from '../components/LocationSelectorModal';
 import { GUJARAT_CITY_OPTIONS } from '../utils/locationService';
-import { isValidHospitalPhone, cleanDialerPhone } from '../utils/phoneValidator';
+import { isValidHospitalPhone, cleanDialerPhone, getHospitalCallMeta } from '../utils/phoneValidator';
 import { useTranslation } from 'react-i18next';
 
 const RADIUS_OPTIONS = [
@@ -775,47 +775,65 @@ export default function LiveMapScreen() {
           </View>
 
           {/* Action Buttons */}
-          <View style={styles.sheetButtonsRow}>
-            {selectedHospital.isPhoneVerified && isValidHospitalPhone(selectedHospital.phone || selectedHospital.contactNumber) ? (
-              <TouchableOpacity
-                style={[styles.callBtn, { borderColor: '#10B981' }]}
-                onPress={() => {
-                  const cleaned = cleanDialerPhone(selectedHospital.phone || selectedHospital.contactNumber);
-                  if (cleaned) Linking.openURL(`tel:${cleaned}`);
-                }}
-              >
-                <Ionicons name="call" size={15} color="#10B981" />
-                <Text style={styles.callBtnText}>{t('hospitals.call')}</Text>
-              </TouchableOpacity>
-            ) : null}
+          {(() => {
+            const callMeta = getHospitalCallMeta(selectedHospital);
+            return (
+              <>
+                {callMeta.hasAmbulancePhone ? (
+                  <TouchableOpacity
+                    style={[styles.callBtn, { borderColor: '#DC2626', backgroundColor: '#FEF2F2', marginBottom: 8 }]}
+                    onPress={() => Linking.openURL(`tel:${callMeta.ambulanceDialer}`)}
+                  >
+                    <Ionicons name="medkit" size={15} color="#DC2626" />
+                    <Text style={[styles.callBtnText, { color: '#DC2626' }]}>
+                      {t('emergency.callAmbulance') || 'Call Ambulance'} • {callMeta.ambulancePhone}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
 
-            <TouchableOpacity
-              style={[styles.sheetDirectionsBtn, { borderColor: Palette.primaryBlue }]}
-              onPress={() => {
-                const q = encodeURIComponent(
-                  `${selectedHospital.name} ${selectedHospital.city || cityName}`
-                );
-                Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
-              }}
-            >
-              <Ionicons name="navigate" size={15} color={Palette.primaryBlue} />
-              <Text style={[styles.sheetDirectionsBtnText, { color: Palette.primaryBlue }]}>
-                {t('hospitals.directions')}
-              </Text>
-            </TouchableOpacity>
+                <View style={styles.sheetButtonsRow}>
+                  {callMeta.hasHospitalPhone ? (
+                    <TouchableOpacity
+                      style={[styles.callBtn, { borderColor: '#10B981' }]}
+                      onPress={() => Linking.openURL(`tel:${callMeta.hospitalDialer}`)}
+                    >
+                      <Ionicons name="call" size={15} color="#10B981" />
+                      <Text style={styles.callBtnText}>
+                        {t('emergency.callHospital') || 'Call Hospital'}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
 
-            <TouchableOpacity
-              style={[styles.sheetDetailsBtn, { backgroundColor: Palette.primaryBlue }]}
-              onPress={() =>
-                router.push({
-                  pathname: '/hospital-details',
-                  params: { id: selectedHospital._id },
-                })
-              }
-            >
-              <Text style={styles.sheetDetailsBtnText}>{t('hospitals.details')} →</Text>
-            </TouchableOpacity>
-          </View>
+                  <TouchableOpacity
+                    style={[styles.sheetDirectionsBtn, { borderColor: Palette.primaryBlue }]}
+                    onPress={() => {
+                      const q = encodeURIComponent(
+                        `${selectedHospital.name} ${selectedHospital.city || cityName}`
+                      );
+                      Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${q}`);
+                    }}
+                  >
+                    <Ionicons name="navigate" size={15} color={Palette.primaryBlue} />
+                    <Text style={[styles.sheetDirectionsBtnText, { color: Palette.primaryBlue }]}>
+                      {t('hospitals.directions')}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.sheetDetailsBtn, { backgroundColor: Palette.primaryBlue }]}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/hospital-details',
+                        params: { id: selectedHospital._id },
+                      })
+                    }
+                  >
+                    <Text style={styles.sheetDetailsBtnText}>{t('hospitals.details')} →</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            );
+          })()}
         </View>
       )}
 

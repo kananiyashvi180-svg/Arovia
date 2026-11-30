@@ -540,6 +540,20 @@
     "privacyContent": "1. Location Privacy: Arovia accesses GPS location only with your explicit foreground permission to compute distances to nearby hospitals. We never track your location in the background.\n\n2. Medical Data: Any symptoms submitted to the AI Symptom Navigator are used solely for immediate educational triage and are never shared with third-party advertisers.\n\n3. Account Security: Your passwords are encrypted with bcrypt and JWT authentication tokens are stored securely on your device using AsyncStorage.",
     "termsContent": "1. Educational Healthcare Guidance: Arovia provides informational guidance only. AI triage results do NOT constitute a medical diagnosis or medical advice.\n\n2. Emergencies: In case of life-threatening emergencies, cardiac symptoms, or acute trauma, users must immediately dial 108 or proceed to the nearest emergency room.\n\n3. Hospital Listings: Hospital timings, fee estimates, and bed availability are based on official directories and may vary. Please contact the hospital directly before traveling."
   },
+  "emergency": {
+    "selectHelplineMsg": "Select an official toll-free emergency helpline (national emergency helplines, not individual hospital numbers):",
+    "helpline112": "Call 112 (National Emergency)",
+    "call112Short": "Call 112",
+    "nationalHelpline": "National Helpline",
+    "confirm112Title": "Emergency Call 112",
+    "confirm112Msg": "Call India Unified National Emergency Helpline (112) now?",
+    "callAmbulance": "Call Ambulance",
+    "callHospital": "Call Hospital",
+    "ambulanceVerified": "Verified Ambulance Contact",
+    "ambulanceUnavailable": "Dedicated hospital ambulance number not on record. Use national helplines 108 or 112 below.",
+    "ambulanceSource": "Source",
+    "ambulanceVerifiedOn": "Verified"
+  },
   "footer": {
     "description": "India's most trusted platform for finding nearby hospitals and expert healthcare guidance.",
     "emergencyHelpline": "Emergency Helpline",

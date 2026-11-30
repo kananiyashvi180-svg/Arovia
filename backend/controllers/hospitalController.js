@@ -509,15 +509,37 @@ function getCategoryPhoto(category) {
   return photos[category] || "https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?auto=format&fit=crop&w=800&q=80";
 }
 
-// Validate genuine Indian healthcare landline / switchboard numbers
+// Validate genuine Indian healthcare landline / switchboard / ambulance numbers
 function validateHospitalPhone(rawPhone) {
   if (!rawPhone || typeof rawPhone !== 'string') return null;
   const trimmed = rawPhone.trim();
-  if (['108', '112', '100', '101', '102', '0'].includes(trimmed)) return null;
+  if (['108', '112', '100', '101', '102', '911', '1066', '0'].includes(trimmed)) return null;
   if (trimmed.includes('108 108') || trimmed.includes('2800 108') || trimmed.includes('111111') || trimmed.includes('123456')) return null;
   const digits = trimmed.replace(/\D/g, '');
   if (digits.length < 8 || digits.length > 13) return null;
   return trimmed;
+}
+
+// Normalize and verify hospital main phone + separate ambulance contact fields
+function formatHospitalContactFields(h, defaultSource = 'Official Gujarat Healthcare Directory') {
+  const validPhone = validateHospitalPhone(h.phone || h.contactNumber);
+  const isPhoneVerified = Boolean(validPhone && h.isPhoneVerified !== false);
+
+  const validAmbulance = validateHospitalPhone(h.ambulancePhone);
+  const isAmbulanceVerified = Boolean(validAmbulance && h.isAmbulanceVerified === true);
+
+  return {
+    ...h,
+    contactNumber: validPhone || null,
+    phone: validPhone || null,
+    isPhoneVerified,
+    phoneSource: isPhoneVerified ? (h.phoneSource || defaultSource) : null,
+    phoneVerifiedAt: isPhoneVerified ? (h.phoneVerifiedAt || new Date('2026-01-15')) : null,
+    ambulancePhone: validAmbulance || null,
+    isAmbulanceVerified,
+    ambulanceSource: isAmbulanceVerified ? (h.ambulanceSource || null) : null,
+    ambulanceVerifiedAt: isAmbulanceVerified ? (h.ambulanceVerifiedAt || null) : null,
+  };
 }
 
 // Fetch dynamic real-world hospitals around GPS coordinates via OpenStreetMap
@@ -562,9 +584,15 @@ async function fetchRealWorldHospitalsOSM(userLat, userLng, radiusKm = 25) {
         const parts = d.display_name.split(',').map((p) => p.trim());
         const cityCandidate = parts.length > 2 ? parts[parts.length - 4] || parts[1] : 'Gujarat';
 
-        // Extract and validate real phone if available in OSM extratags
+        // Extract and validate real main & ambulance phones if available in OSM extratags
         const osmRawPhone = d.extratags?.phone || d.extratags?.['contact:phone'];
         const verifiedPhone = validateHospitalPhone(osmRawPhone);
+        const osmRawAmbulance =
+          d.extratags?.['emergency:phone'] ||
+          d.extratags?.['contact:ambulance'] ||
+          d.extratags?.['ambulance:phone'] ||
+          d.extratags?.['phone:emergency'];
+        const verifiedAmbulance = validateHospitalPhone(osmRawAmbulance);
 
         return {
           _id: `osm_${d.place_id || d.osm_id}`,
@@ -578,6 +606,10 @@ async function fetchRealWorldHospitalsOSM(userLat, userLng, radiusKm = 25) {
           isPhoneVerified: Boolean(verifiedPhone),
           phoneSource: verifiedPhone ? 'OpenStreetMap Verified' : null,
           phoneVerifiedAt: verifiedPhone ? new Date() : null,
+          ambulancePhone: verifiedAmbulance || null,
+          isAmbulanceVerified: Boolean(verifiedAmbulance),
+          ambulanceSource: verifiedAmbulance ? 'OpenStreetMap Verified' : null,
+          ambulanceVerifiedAt: verifiedAmbulance ? new Date() : null,
           emergencyNumber: '108',
           rating: 4.6,
           reviewsCount: 120 + ((d.place_id || 10) % 250),
@@ -656,15 +688,8 @@ const getNearbyHospitals = async (req, res, next) => {
         const hLat = h.location?.latitude || h.geo?.coordinates?.[1];
         const hLng = h.location?.longitude || h.geo?.coordinates?.[0];
         const dist = hLat && hLng ? calculateHaversineKm(userLat, userLng, hLat, hLng) : null;
-        const validPhone = validateHospitalPhone(h.phone || h.contactNumber);
-        const isVerified = Boolean(validPhone && h.isPhoneVerified !== false);
         return {
-          ...h,
-          contactNumber: validPhone || null,
-          phone: validPhone || null,
-          isPhoneVerified: isVerified,
-          phoneSource: isVerified ? (h.phoneSource || 'Official Gujarat Healthcare Directory') : null,
-          phoneVerifiedAt: isVerified ? (h.phoneVerifiedAt || new Date('2026-01-15')) : null,
+          ...formatHospitalContactFields(h),
           distanceKm: dist !== null ? parseFloat(dist.toFixed(1)) : null,
           distanceFormatted: dist !== null ? (dist < 1 ? `${Math.round(dist * 1000)} m away` : `${dist.toFixed(1)} km away`) : null,
           directionsUrl: hLat && hLng ? `https://www.google.com/maps/dir/?api=1&destination=${hLat},${hLng}` : null,
@@ -844,18 +869,7 @@ const getHospitals = async (req, res, next) => {
 
     let hospitals = await Hospital.find(query).lean();
 
-    hospitals = hospitals.map((h) => {
-      const validPhone = validateHospitalPhone(h.phone || h.contactNumber);
-      const isVerified = Boolean(validPhone && h.isPhoneVerified !== false);
-      return {
-        ...h,
-        contactNumber: validPhone || null,
-        phone: validPhone || null,
-        isPhoneVerified: isVerified,
-        phoneSource: isVerified ? (h.phoneSource || 'Official Gujarat Healthcare Directory') : null,
-        phoneVerifiedAt: isVerified ? (h.phoneVerifiedAt || new Date('2026-01-15')) : null,
-      };
-    });
+    hospitals = hospitals.map((h) => formatHospitalContactFields(h));
 
     // 5. If GPS coordinates provided, compute real distance and attach
     const userLat = latitude ? parseFloat(latitude) : null;
@@ -913,11 +927,11 @@ const getHospitals = async (req, res, next) => {
 // ── GET /api/hospitals/:id ─────────────────────────────────────
 const getHospitalById = async (req, res, next) => {
   try {
-    const hospital = await Hospital.findById(req.params.id);
+    const hospital = await Hospital.findById(req.params.id).lean();
     if (!hospital) {
       return res.status(404).json({ success: false, message: "Hospital not found" });
     }
-    res.status(200).json({ success: true, data: hospital });
+    res.status(200).json({ success: true, data: formatHospitalContactFields(hospital) });
   } catch (error) {
     next(error);
   }

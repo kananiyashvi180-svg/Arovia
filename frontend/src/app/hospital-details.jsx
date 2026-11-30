@@ -19,7 +19,7 @@ import { useAppTheme } from '../context/ThemeContext';
 import { Palette, Shadows } from '../constants/theme';
 import AroviaBottomNav from '../components/AroviaBottomNav';
 import { getHospitalById, toggleFavoriteHospital, checkIsFavorite } from '../services/medicalService';
-import { isValidHospitalPhone, cleanDialerPhone } from '../utils/phoneValidator';
+import { isValidHospitalPhone, cleanDialerPhone, getHospitalCallMeta, formatVerifiedDate } from '../utils/phoneValidator';
 import { useTranslation } from 'react-i18next';
 
 export default function HospitalDetailsScreen() {
@@ -127,6 +127,10 @@ export default function HospitalDetailsScreen() {
     );
   }
 
+  const callMeta = getHospitalCallMeta(hospital);
+  const ambulanceVerifiedDate = formatVerifiedDate(callMeta.ambulanceVerifiedAt);
+  const phoneVerifiedDate = formatVerifiedDate(callMeta.phoneVerifiedAt);
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <StatusBar style="light" />
@@ -177,16 +181,18 @@ export default function HospitalDetailsScreen() {
 
           {/* Action Call & Navigation Buttons */}
           <View style={styles.actionButtonsRow}>
-            {hospital.isPhoneVerified && isValidHospitalPhone(hospital.phone || hospital.contactNumber) ? (
+            {callMeta.hasHospitalPhone ? (
               <TouchableOpacity
                 style={styles.callPrimaryBtn}
-                onPress={() => openPhone(hospital.phone || hospital.contactNumber)}
+                onPress={() => openPhone(callMeta.hospitalPhone)}
                 activeOpacity={0.85}
               >
                 <Text style={styles.actionBtnIcon}>📞</Text>
                 <View style={{ alignItems: 'flex-start' }}>
-                  <Text style={styles.callPrimaryText}>{t('hospitalDetails.callHospital')}</Text>
-                  <Text style={styles.callPrimarySubText}>✓ {hospital.phone || hospital.contactNumber}</Text>
+                  <Text style={styles.callPrimaryText}>
+                    {t('emergency.callHospital') || t('hospitalDetails.callHospital')}
+                  </Text>
+                  <Text style={styles.callPrimarySubText}>✓ {callMeta.hospitalPhone}</Text>
                 </View>
               </TouchableOpacity>
             ) : (
@@ -208,6 +214,40 @@ export default function HospitalDetailsScreen() {
               <Text style={styles.mapPrimaryText}>{t('hospitalDetails.getDirections')}</Text>
             </TouchableOpacity>
           </View>
+
+          {/* Dedicated Ambulance Contact */}
+          {callMeta.hasAmbulancePhone ? (
+            <TouchableOpacity
+              style={styles.ambulancePrimaryBtn}
+              onPress={() => openPhone(callMeta.ambulancePhone)}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.actionBtnIcon}>🚑</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.ambulancePrimaryText}>
+                  {t('emergency.callAmbulance') || 'Call Ambulance'} • {callMeta.ambulancePhone}
+                </Text>
+                <Text style={styles.ambulanceSubText}>
+                  {t('emergency.ambulanceVerified') || 'Verified Ambulance Contact'}
+                  {callMeta.ambulanceSource ? ` • ${t('emergency.ambulanceSource') || 'Source'}: ${callMeta.ambulanceSource}` : ''}
+                  {ambulanceVerifiedDate ? ` • ${t('emergency.ambulanceVerifiedOn') || 'Verified'}: ${ambulanceVerifiedDate}` : ''}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          ) : (
+            <View style={[styles.ambulanceUnavailableBox, { borderColor: colors.cardBorder }]}>
+              <Text style={[styles.ambulanceUnavailableText, { color: colors.textSecondary }]}>
+                {t('emergency.ambulanceUnavailable') || 'Dedicated hospital ambulance number not on record. Use national helplines 108 or 112 below.'}
+              </Text>
+            </View>
+          )}
+          {callMeta.hasHospitalPhone && (callMeta.phoneSource || phoneVerifiedDate) ? (
+            <Text style={[styles.contactMetaNote, { color: colors.textSecondary }]}>
+              {callMeta.phoneSource ? `${t('emergency.ambulanceSource') || 'Source'}: ${callMeta.phoneSource}` : ''}
+              {callMeta.phoneSource && phoneVerifiedDate ? ' • ' : ''}
+              {phoneVerifiedDate ? `${t('emergency.ambulanceVerifiedOn') || 'Verified'}: ${phoneVerifiedDate}` : ''}
+            </Text>
+          ) : null}
         </View>
 
         {/* ── Treatment Cost Estimates ───────────────────────────── */}
@@ -269,13 +309,22 @@ export default function HospitalDetailsScreen() {
             <Text style={styles.emergencyCardTitle}>🚨 {t('hospitalDetails.emergencyHelpline')}</Text>
             <Text style={styles.emergencyCardSub}>{t('hospitalDetails.emergencyAvailable')}</Text>
           </View>
-          <TouchableOpacity
-            style={styles.emergencyCallBtn}
-            onPress={() => Linking.openURL('tel:108')}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.emergencyCallBtnText}>📞 108</Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TouchableOpacity
+              style={styles.emergencyCallBtn}
+              onPress={() => Linking.openURL('tel:108')}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.emergencyCallBtnText}>📞 108</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.emergencyCallBtn, { backgroundColor: '#B91C1C' }]}
+              onPress={() => Linking.openURL('tel:112')}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.emergencyCallBtnText}>📞 112</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
       </ScrollView>
@@ -449,6 +498,42 @@ const styles = StyleSheet.create({
   },
   actionBtnIcon: {
     fontSize: 16,
+  },
+  ambulancePrimaryBtn: {
+    marginTop: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#DC2626',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    gap: 10,
+  },
+  ambulancePrimaryText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  ambulanceSubText: {
+    color: '#FEE2E2',
+    fontSize: 10,
+    marginTop: 2,
+  },
+  ambulanceUnavailableBox: {
+    marginTop: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    backgroundColor: 'rgba(148, 163, 184, 0.08)',
+  },
+  ambulanceUnavailableText: {
+    fontSize: 11,
+    lineHeight: 15,
+  },
+  contactMetaNote: {
+    fontSize: 10,
+    marginTop: 6,
   },
   sectionTitle: {
     fontSize: 17,

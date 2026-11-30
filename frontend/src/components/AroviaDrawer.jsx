@@ -109,43 +109,36 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
     {
       id: 'map',
       title: t('nav.mapView') || 'Map Area View',
-      icon: '🗺️',
       action: () => handleNavigate('/live-map', true, 'Please sign in to access Map Area View.'),
     },
     {
       id: 'saved',
       title: t('nav.savedHospitals') || 'Saved Hospitals',
-      icon: '❤️',
       action: () => handleNavigate('/favorites', true, 'Please sign in to view your saved hospitals.'),
     },
     {
       id: 'notifications',
       title: t('nav.notifications') || 'Notifications',
-      icon: '🔔',
       action: () => handleNavigate('/notifications', true, 'Please sign in to view notifications.'),
     },
     {
       id: 'help',
       title: t('nav.helpSupport') || 'Help & Support',
-      icon: '🛟',
       action: () => setActiveModal('help'),
     },
     {
       id: 'about',
       title: t('nav.about') || 'About Arovia',
-      icon: 'ℹ️',
       action: () => setActiveModal('about'),
     },
     {
       id: 'privacy',
       title: t('nav.privacyPolicy') || 'Privacy Policy',
-      icon: '🛡️',
       action: () => setActiveModal('privacy'),
     },
     {
       id: 'terms',
       title: t('nav.terms') || 'Terms & Conditions',
-      icon: '📋',
       action: () => setActiveModal('terms'),
     },
   ];
@@ -178,9 +171,6 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
                 ]}
               >
                 <View style={styles.brandRow}>
-                  <View style={styles.heartLogoWrap}>
-                    <Text style={styles.heartIcon}>💙</Text>
-                  </View>
                   <Text style={[styles.brandTitle, { color: colors.text }]}>
                     Arovia
                   </Text>
@@ -225,8 +215,8 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
                 ) : (
                   <View style={styles.guestInfoBlock}>
                     <View style={styles.guestTopRow}>
-                      <View style={[styles.avatarCircle, { backgroundColor: '#94A3B8' }]}>
-                        <Text style={styles.avatarInitial}>👤</Text>
+                      <View style={[styles.avatarCircle, { backgroundColor: '#64748B' }]}>
+                        <Text style={styles.avatarInitial}>G</Text>
                       </View>
                       <View style={styles.userDetails}>
                         <Text style={[styles.userName, { color: colors.text }]}>
@@ -276,7 +266,7 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
                 )}
               </View>
 
-              {/* ── 8 Dedicated Drawer Items ────────────── */}
+              {/* ── Text-Only Dedicated Drawer Items ────────────── */}
               <ScrollView style={styles.navList} showsVerticalScrollIndicator={false}>
                 {menuItems.map((item) => (
                   <TouchableOpacity
@@ -285,7 +275,6 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
                     onPress={item.action}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.navIcon}>{item.icon}</Text>
                     <Text style={[styles.navText, { color: colors.text }]}>
                       {item.title}
                     </Text>
@@ -302,7 +291,6 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
 
                 {/* Quick Theme Switch */}
                 <TouchableOpacity style={styles.navItem} onPress={toggleTheme} activeOpacity={0.7}>
-                  <Text style={styles.navIcon}>{isDark ? '☀️' : '🌙'}</Text>
                   <Text style={[styles.navText, { color: colors.text }]}>
                     {isDark ? t('settings.lightMode') : t('settings.darkMode')}
                   </Text>
@@ -322,7 +310,6 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
                       onPress={handleLogout}
                       activeOpacity={0.75}
                     >
-                      <Text style={styles.navIcon}>🚪</Text>
                       <Text style={styles.logoutNavText}>
                         {t('common.logout') || 'Log Out'}
                       </Text>
@@ -331,7 +318,7 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
                 )}
               </ScrollView>
 
-              {/* Emergency Banner at bottom of drawer */}
+              {/* Emergency Banner at bottom of drawer (108 & 112 Helplines) */}
               <View
                 style={[
                   styles.drawerEmergencyFooter,
@@ -342,17 +329,17 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
                   style={styles.emergencyPill}
                   onPress={() => {
                     Alert.alert(
-                      t('home.emergencyConfirmTitle'),
-                      t('home.emergencyConfirmMsg'),
+                      t('home.emergencyConfirmTitle') || 'Emergency Helplines',
+                      t('emergency.selectHelplineMsg') || 'Select an official toll-free emergency helpline (these are national emergency helplines, not individual hospital numbers):',
                       [
                         { text: t('common.cancel'), style: 'cancel' },
-                        { text: t('home.call108Now'), onPress: () => Linking.openURL('tel:108') },
+                        { text: `${t('emergency.helpline112') || 'Call 112'}`, onPress: () => Linking.openURL('tel:112') },
+                        { text: t('home.call108Now') || 'Call 108', onPress: () => Linking.openURL('tel:108') },
                       ]
                     );
                   }}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.emergencyPillIcon}>🚨</Text>
                   <Text style={styles.emergencyPillText}>{t('home.emergency')}</Text>
                 </TouchableOpacity>
               </View>
@@ -365,24 +352,32 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
       <Modal visible={activeModal === 'help'} transparent animationType="slide">
         <Pressable style={styles.infoModalBackdrop} onPress={() => setActiveModal(null)}>
           <View style={[styles.infoSheet, { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }]}>
-            <Text style={[styles.infoSheetTitle, { color: colors.text }]}>🛟 {t('nav.helpSupport')}</Text>
+            <Text style={[styles.infoSheetTitle, { color: colors.text }]}>{t('nav.helpSupport')}</Text>
             <Text style={[styles.infoSheetBody, { color: colors.textSecondary }]}>
               {t('drawer.helpIntro')}
             </Text>
 
             <View style={styles.infoBox}>
-              <Text style={styles.infoBoxTitle}>{t('drawer.emergencyHelplineTitle')}</Text>
+              <Text style={styles.infoBoxTitle}>{(t('drawer.emergencyHelplineTitle') || 'Emergency Medical Helpline').replace(/^[^\p{L}\p{N}]+/u, '')}</Text>
               <Text style={styles.infoBoxDesc}>{t('drawer.tollFree24x7')}</Text>
-              <TouchableOpacity
-                style={styles.call108Btn}
-                onPress={() => Linking.openURL('tel:108')}
-              >
-                <Text style={styles.call108Text}>📞 {t('home.call108Now')}</Text>
-              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+                <TouchableOpacity
+                  style={[styles.call108Btn, { marginTop: 0 }]}
+                  onPress={() => Linking.openURL('tel:108')}
+                >
+                  <Text style={styles.call108Text}>{t('home.call108Now')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.call108Btn, { marginTop: 0, backgroundColor: '#991B1B' }]}
+                  onPress={() => Linking.openURL('tel:112')}
+                >
+                  <Text style={styles.call108Text}>{t('emergency.call112Short') || 'Call 112'}</Text>
+                </TouchableOpacity>
+              </View>
             </View>
 
             <View style={styles.infoBox}>
-              <Text style={styles.infoBoxTitle}>{t('drawer.contactSupport')}</Text>
+              <Text style={styles.infoBoxTitle}>{(t('drawer.contactSupport') || 'Contact Support').replace(/^[^\p{L}\p{N}]+/u, '')}</Text>
               <Text style={styles.infoBoxDesc}>{t('drawer.supportEmail')}</Text>
               <Text style={styles.infoBoxDesc}>{t('drawer.supportHours')}</Text>
             </View>
@@ -401,26 +396,23 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
       <Modal visible={activeModal === 'about'} transparent animationType="slide">
         <Pressable style={styles.infoModalBackdrop} onPress={() => setActiveModal(null)}>
           <View style={[styles.infoSheet, { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }]}>
-            <Text style={[styles.infoSheetTitle, { color: colors.text }]}>ℹ️ {t('nav.about')}</Text>
+            <Text style={[styles.infoSheetTitle, { color: colors.text }]}>{t('nav.about')}</Text>
             <Text style={[styles.infoSheetBody, { color: colors.textSecondary }]}>
               {t('drawer.aboutIntro')}
             </Text>
             <View style={styles.infoBullet}>
-              <Text style={styles.infoBulletIcon}>🏥</Text>
               <Text style={[styles.infoBulletText, { color: colors.text }]}>
-                {t('drawer.aboutBullet1')}
+                • {t('drawer.aboutBullet1')}
               </Text>
             </View>
             <View style={styles.infoBullet}>
-              <Text style={styles.infoBulletIcon}>🩺</Text>
               <Text style={[styles.infoBulletText, { color: colors.text }]}>
-                {t('drawer.aboutBullet2')}
+                • {t('drawer.aboutBullet2')}
               </Text>
             </View>
             <View style={styles.infoBullet}>
-              <Text style={styles.infoBulletIcon}>🌐</Text>
               <Text style={[styles.infoBulletText, { color: colors.text }]}>
-                {t('drawer.aboutBullet3')}
+                • {t('drawer.aboutBullet3')}
               </Text>
             </View>
             <Text style={[styles.versionText, { color: colors.textSecondary }]}>
@@ -440,7 +432,7 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
       <Modal visible={activeModal === 'privacy'} transparent animationType="slide">
         <Pressable style={styles.infoModalBackdrop} onPress={() => setActiveModal(null)}>
           <View style={[styles.infoSheet, { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }]}>
-            <Text style={[styles.infoSheetTitle, { color: colors.text }]}>🛡️ {t('nav.privacyPolicy')}</Text>
+            <Text style={[styles.infoSheetTitle, { color: colors.text }]}>{t('nav.privacyPolicy')}</Text>
             <ScrollView style={{ maxHeight: 260 }}>
               <Text style={[styles.infoSheetBody, { color: colors.textSecondary }]}>
                 {t('drawer.privacyContent')}
@@ -460,7 +452,7 @@ export default function AroviaDrawer({ visible, onClose, activeRoute = 'Home' })
       <Modal visible={activeModal === 'terms'} transparent animationType="slide">
         <Pressable style={styles.infoModalBackdrop} onPress={() => setActiveModal(null)}>
           <View style={[styles.infoSheet, { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }]}>
-            <Text style={[styles.infoSheetTitle, { color: colors.text }]}>📋 {t('nav.terms')}</Text>
+            <Text style={[styles.infoSheetTitle, { color: colors.text }]}>{t('nav.terms')}</Text>
             <ScrollView style={{ maxHeight: 260 }}>
               <Text style={[styles.infoSheetBody, { color: colors.textSecondary }]}>
                 {t('drawer.termsContent')}
@@ -614,29 +606,25 @@ const styles = StyleSheet.create({
   navList: {
     flex: 1,
     paddingHorizontal: 10,
-    marginTop: 4,
+    marginTop: 6,
   },
   navItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    justifyContent: 'space-between',
+    paddingVertical: 13,
+    paddingHorizontal: 14,
     borderRadius: 10,
     marginBottom: 2,
-    gap: 12,
-  },
-  navIcon: {
-    fontSize: 18,
-    width: 24,
-    textAlign: 'center',
   },
   navText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
     flex: 1,
   },
   chevron: {
     fontSize: 18,
+    marginLeft: 8,
   },
   divider: {
     height: 1,
@@ -646,14 +634,13 @@ const styles = StyleSheet.create({
   logoutNavItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
     borderRadius: 10,
-    gap: 12,
   },
   logoutNavText: {
     color: '#EF4444',
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
   },
   drawerEmergencyFooter: {
@@ -665,12 +652,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FEE2E2',
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 12,
-    gap: 6,
-  },
-  emergencyPillIcon: {
-    fontSize: 15,
   },
   emergencyPillText: {
     color: '#DC2626',

@@ -14,9 +14,25 @@ export const SUPPORTED_LANGUAGES = [
 
 export const LANGUAGE_STORAGE_KEY = '@arovia_language';
 
+// Synchronously initialize with bundled resources so UI never blocks waiting on i18next boot
+if (!i18n.isInitialized) {
+  i18n.use(initReactI18next).init({
+    compatibilityJSON: 'v3',
+    resources: {
+      en: { translation: en },
+      gu: { translation: gu },
+      hi: { translation: hi },
+    },
+    lng: 'en',
+    fallbackLng: 'en',
+    interpolation: { escapeValue: false },
+  });
+}
+
 export const getStoredLanguage = async () => {
   try {
-    return (await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY)) || (await AsyncStorage.getItem('@mediguide_language')) || 'en';
+    const entries = await AsyncStorage.multiGet([LANGUAGE_STORAGE_KEY, '@mediguide_language']);
+    return entries[0]?.[1] || entries[1]?.[1] || 'en';
   } catch {
     return 'en';
   }
@@ -32,24 +48,11 @@ export const saveLanguage = async (lang) => {
 
 const initI18n = async () => {
   const savedLang = await getStoredLanguage();
-
-  await i18n
-    .use(initReactI18next)
-    .init({
-      compatibilityJSON: 'v3',
-      resources: {
-        en: { translation: en },
-        gu: { translation: gu },
-        hi: { translation: hi },
-      },
-      lng: savedLang,
-      fallbackLng: 'en',
-      interpolation: { escapeValue: false },
-    });
-
+  if (savedLang && savedLang !== i18n.language) {
+    await i18n.changeLanguage(savedLang);
+  }
   return i18n;
 };
 
 export default initI18n;
 export { i18n };
-

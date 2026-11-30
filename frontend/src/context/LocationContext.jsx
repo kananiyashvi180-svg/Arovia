@@ -7,56 +7,97 @@ export const LocationContext = createContext(null);
 
 const CACHED_LOCATION_KEY = '@arovia_current_location';
 const MANUAL_CITY_KEY = '@arovia_manual_city';
+const LOCATION_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 export function LocationProvider({ children }) {
   const [coords, setCoords] = useState(null);
   const [locationDetails, setLocationDetails] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [cacheHydrated, setCacheHydrated] = useState(false);
   const [error, setError] = useState(null);
   const [gpsAccuracy, setGpsAccuracy] = useState(null);
   const [isGPSLocked, setIsGPSLocked] = useState(false);
   const [permissionStatus, setPermissionStatus] = useState(null);
 
-  // Initialize on app start
+  // Initialize on app start: hydrate cached location instantly, then refresh GPS in background
   useEffect(() => {
     loadCachedOrInit();
   }, []);
 
   const loadCachedOrInit = async () => {
+    let hasFreshCache = false;
     try {
-      // 1. Check if we have permission already
+      // 1. Hydrate cached location or manual city in a single AsyncStorage batch
+      const entries = await AsyncStorage.multiGet([CACHED_LOCATION_KEY, MANUAL_CITY_KEY]);
+      const cachedRaw = entries[0]?.[1];
+      const manualRaw = entries[1]?.[1];
+
+      if (cachedRaw) {
+        try {
+          const parsedCache = JSON.parse(cachedRaw);
+          if (parsedCache?.coords?.latitude && parsedCache?.coords?.longitude) {
+            setCoords(parsedCache.coords);
+            if (parsedCache.details) {
+              setLocationDetails(parsedCache.details);
+            }
+            if (parsedCache.coords.accuracy) {
+              setGpsAccuracy(parsedCache.coords.accuracy);
+            }
+            setIsGPSLocked(true);
+            const age = Date.now() - (parsedCache.coords.timestamp || 0);
+            if (age >= 0 && age < LOCATION_CACHE_TTL_MS) {
+              hasFreshCache = true;
+            }
+          }
+        } catch (_) {}
+      } else if (manualRaw) {
+        try {
+          const parsed = JSON.parse(manualRaw);
+          if (parsed && parsed.city) {
+            setLocationDetails(parsed);
+            if (parsed.latitude && parsed.longitude) {
+              setCoords({
+                latitude: parsed.latitude,
+                longitude: parsed.longitude,
+                accuracy: null,
+              });
+            }
+          }
+        } catch (_) {
+          setLocationDetails({
+            city: manualRaw,
+            district: 'Gujarat',
+            state: 'Gujarat',
+            displayName: `${manualRaw}, Gujarat`,
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Location cache hydration notice:', e.message);
+    } finally {
+      setCacheHydrated(true);
+    }
+
+    // 2. Check permission & refresh live GPS asynchronously in background without blocking UI
+    try {
       const { status } = await Location.getForegroundPermissionsAsync();
       setPermissionStatus(status);
 
-      if (status === 'granted') {
-        // Automatically fetch fresh live GPS on startup if permission is already granted
-        await refreshLocation(false);
-      } else {
-        // Permission not yet granted — check if a manual city was previously selected
-        const savedManual = await AsyncStorage.getItem(MANUAL_CITY_KEY);
-        if (savedManual) {
-          try {
-            const parsed = JSON.parse(savedManual);
-            if (parsed && parsed.city) {
-              setLocationDetails(parsed);
-              if (parsed.latitude && parsed.longitude) {
-                setCoords({
-                  latitude: parsed.latitude,
-                  longitude: parsed.longitude,
-                  accuracy: null,
-                });
-              }
-              return;
+      if (status === 'granted' && !hasFreshCache) {
+        // Fast OS last-known position check before satellite lock
+        const lastKnown = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (lastKnown?.coords) {
+          setCoords((prev) =>
+            prev || {
+              latitude: lastKnown.coords.latitude,
+              longitude: lastKnown.coords.longitude,
+              accuracy: lastKnown.coords.accuracy ? Math.round(lastKnown.coords.accuracy) : null,
+              timestamp: lastKnown.timestamp || Date.now(),
             }
-          } catch (_) {
-            setLocationDetails({
-              city: savedManual,
-              district: 'Gujarat',
-              state: 'Gujarat',
-              displayName: `${savedManual}, Gujarat`,
-            });
-          }
+          );
         }
+        // Trigger background high-accuracy GPS refresh without awaiting on startup
+        refreshLocation(false);
       }
     } catch (e) {
       console.warn('Location initialization notice:', e.message);
@@ -232,6 +273,7 @@ export function LocationProvider({ children }) {
         coords,
         locationDetails,
         loading,
+        cacheHydrated,
         error,
         gpsAccuracy,
         isGPSLocked,

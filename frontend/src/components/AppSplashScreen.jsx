@@ -25,18 +25,19 @@ export default function AppSplashScreen({ isReady = true, onFinish }) {
   useEffect(() => {
     if (!isReady || finishTriggered.current) return;
 
+    // Fade out cleanly as soon as essential app state is ready (no long fixed delay)
     const timer = setTimeout(() => {
       if (finishTriggered.current) return;
       finishTriggered.current = true;
 
       Animated.timing(fadeAnim, {
         toValue: 0,
-        duration: 350,
+        duration: 220,
         useNativeDriver: true,
       }).start(() => {
         if (onFinish) onFinish();
       });
-    }, 1200);
+    }, 150);
 
     return () => clearTimeout(timer);
   }, [isReady, fadeAnim, onFinish]);

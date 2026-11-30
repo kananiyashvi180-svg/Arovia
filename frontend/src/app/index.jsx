@@ -197,6 +197,22 @@ export default function HomeScreen() {
     );
   };
 
+  const handleCall112 = () => {
+    Alert.alert(
+      t('emergency.confirm112Title') || 'Emergency Call 112',
+      t('emergency.confirm112Msg') ||
+        'Call India Unified National Emergency Helpline (112) now?',
+      [
+        { text: t('common.cancel') || 'Cancel', style: 'cancel' },
+        {
+          text: t('emergency.call112Short') || 'Call 112',
+          style: 'destructive',
+          onPress: () => Linking.openURL('tel:112'),
+        },
+      ]
+    );
+  };
+
   return (
     <View style={[styles.mainScreen, { backgroundColor: colors.background }]}>
       <StatusBar style={isDark ? 'light' : 'dark'} translucent backgroundColor="transparent" />
@@ -695,20 +711,39 @@ export default function HomeScreen() {
               </Text>
             </View>
 
-            <TouchableOpacity
-              style={styles.emergencyCallBtn}
-              onPress={handleCall108}
-              activeOpacity={0.85}
-              accessibilityLabel="Call 108 Emergency Helpline"
-            >
-              <Text style={styles.emergencyCallIcon}>📞</Text>
-              <View>
-                <Text style={styles.emergencyCallLabel}>
-                  {t('home.call108Now') || 'Call 108'}
-                </Text>
-                <Text style={styles.emergencyCallSub}>{t('home.tollFreeAmbulance')}</Text>
-              </View>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                style={[styles.emergencyCallBtn, { flex: 1 }]}
+                onPress={handleCall108}
+                activeOpacity={0.85}
+                accessibilityLabel="Call 108 Emergency Helpline"
+              >
+                <Text style={styles.emergencyCallIcon}>📞</Text>
+                <View>
+                  <Text style={styles.emergencyCallLabel}>
+                    {t('home.call108Now') || 'Call 108'}
+                  </Text>
+                  <Text style={styles.emergencyCallSub}>{t('home.tollFreeAmbulance')}</Text>
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.emergencyCallBtn, { flex: 1, backgroundColor: '#B91C1C' }]}
+                onPress={handleCall112}
+                activeOpacity={0.85}
+                accessibilityLabel="Call 112 National Emergency Helpline"
+              >
+                <Text style={styles.emergencyCallIcon}>📞</Text>
+                <View>
+                  <Text style={styles.emergencyCallLabel}>
+                    {t('emergency.call112Short') || 'Call 112'}
+                  </Text>
+                  <Text style={styles.emergencyCallSub}>
+                    {t('emergency.nationalHelpline') || 'National Helpline'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 
